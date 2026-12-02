@@ -1,0 +1,25 @@
+[
+  {
+    "draft_key": "sample-basic",
+    "steps": [
+      {"edge": [[0, 0], [1, 0]], "color": "蓝"},
+      {"edge": [[1, 0], [0, 0]], "color": "黄"}
+    ]
+  },
+  {
+    "draft_key": "sample-original",
+    "steps": [
+      {"edge": [[0, 0], [1, 0]], "color": "蓝"},
+      {"edge": [[1, 0], [0, 0]], "color": "红"},
+      {"edge": [[1, 0], [1, 1]], "color": "黄"}
+    ]
+  },
+  {
+    "draft_key": "sample-correction",
+    "steps": [
+      {"edge": [[0, 0], [0, 1]], "color": "红"},
+      {"edge": [[1, 0], [0, 0]], "color": "蓝"},
+      {"edge": [[0, 0], [1, 0]], "color": "黄"}
+    ]
+  }
+]

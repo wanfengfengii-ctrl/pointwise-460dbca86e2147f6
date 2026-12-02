@@ -24,6 +24,18 @@ class Unavailable(Exception):
     pass
 
 
+class Reply:
+    """A route result that carries an explicit HTTP status (for 202 pending)."""
+
+    def __init__(self, status, body):
+        self.status = status
+        self.body = body
+
+
+def pending():
+    return Reply(202, {'status': 'pending'})
+
+
 def json_text(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
 
@@ -130,6 +142,9 @@ class JsonHandler(BaseHTTPRequestHandler):
         else:
             if result is None:
                 self.close_connection = True
+                return
+            if isinstance(result, Reply):
+                self.send_json(result.status, result.body)
                 return
             self.send_json(200, result)
 

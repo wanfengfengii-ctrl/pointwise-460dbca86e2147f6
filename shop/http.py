@@ -1,5 +1,6 @@
 from artwork.drafts import DraftStore
 from artwork.revisions import RevisionStore
+from delivery.covers import CoverClient, CoverHandoverService, CoverHandoverStore
 from delivery.handover import seal_card
 from delivery.lookup import read_card
 from delivery.records import CardStore
@@ -25,8 +26,12 @@ class Workshop:
         self.jobs = JobStore(self.db, self.revisions, self.sheets)
         self.tickets = TicketStore()
         self.cards = CardStore(self.db)
+        self.cover_store = CoverHandoverStore(self.db)
+        self.cover_client = CoverClient(station_url, key)
+        self.cover = CoverHandoverService(self.db, self.cover_store, self.cover_client)
         self.db.initialize(DraftStore.schema, RevisionStore.schema, JobStore.schema,
-                           SheetStore.schema, TicketStore.schema, CardStore.schema)
+                           SheetStore.schema, TicketStore.schema, CardStore.schema,
+                           CoverHandoverStore.schema)
         self.routes = {
             ('POST', '/proof'): self.submit,
             ('GET', '/proof'): self.proof,
@@ -40,6 +45,8 @@ class Workshop:
             ('POST', '/next'): self.next,
             ('POST', '/seal'): self.seal,
             ('GET', '/read'): self.read,
+            ('POST', '/cover/handover'): self.cover_handover,
+            ('GET', '/cover/handover'): self.cover_handover_lookup,
         }
 
     def submit(self, args):
@@ -132,10 +139,18 @@ class Workshop:
 
     def seal(self, args):
         job = self.load_job(positive_id(args.get('job_id')))
-        return seal_card(self.db, self.cards, self.revisions, job, self.gated_view)
+        return seal_card(self.db, self.cards, self.revisions, job, self.gated_view, self.cover)
 
     def read(self, args):
         return read_card(self.cards, query_id(args, 'number')).wire()
+
+    def cover_handover(self, args):
+        job = self.load_job(positive_id(args.get('job_id')))
+        return self.cover.handover(job, key_value(args.get('handover_id')),
+                                   key_value(args.get('cover_id')))
+
+    def cover_handover_lookup(self, args):
+        return self.cover.lookup(key_value(args.get('handover_id')))
 
 
 class WorkshopHandler(JsonHandler):

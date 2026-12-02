@@ -12,9 +12,10 @@ class FinishedCard:
     revision_id: int
     layers: list
     sources: list
+    take_receipt: dict | None = None
 
     def wire(self):
-        return {
+        result = {
             'status': 'sealed',
             'number': self.number,
             'job_id': self.job_id,
@@ -23,12 +24,18 @@ class FinishedCard:
             'layers': self.layers,
             'sources': self.sources,
         }
+        if self.take_receipt is not None:
+            result['take_receipt'] = self.take_receipt
+        return result
 
     @classmethod
     def from_row(cls, row):
         if row is None:
             return None
-        return cls(row['number'], row['job_id'], **json.loads(row['document']))
+        document = json.loads(row['document'])
+        return cls(row['number'], row['job_id'], document.pop('sheet_id'),
+                   document.pop('revision_id'), document.pop('layers'),
+                   document.pop('sources'), document.pop('take_receipt', None))
 
 
 class CardStore:
@@ -43,9 +50,11 @@ class CardStore:
     def __init__(self, db):
         self.db = db
 
-    def put_once(self, job, revision, layers, sources):
+    def put_once(self, job, revision, layers, sources, take_receipt=None):
         document = {'sheet_id': job.sheet_id, 'revision_id': revision.revision_id,
                     'layers': layers, 'sources': [source.wire() for source in sources]}
+        if take_receipt is not None:
+            document['take_receipt'] = take_receipt
         with self.db.transaction(write=True) as connection:
             connection.execute('''
                 INSERT INTO cards(job_id, document) VALUES (?, ?)
